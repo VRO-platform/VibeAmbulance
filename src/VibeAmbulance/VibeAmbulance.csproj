@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>VibeAmbulance</AssemblyName>
+    <RootNamespace>VibeAmbulance</RootNamespace>
+    <Product>VibeAmbulance</Product>
+    <Description>Порядок на компьютере после ИИ-агентов</Description>
+    <Authors>V.R.O.</Authors>
+    <Copyright>© 2026 V.R.O.</Copyright>
+    <RepositoryUrl>https://github.com/VRO-platform/VibeAmbulance</RepositoryUrl>
+    <!-- The build folder must not end up in the program -->
+    <PathMap>$(MSBuildProjectDirectory)=/_/VibeAmbulance</PathMap>
+    <NeutralLanguage>ru-RU</NeutralLanguage>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VibeAmbulance.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="VibeAmbulance.Core.Loc" Static="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\logo.png" />
+    <EmbeddedResource Include="Assets\en.json" LogicalName="en.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+</Project>

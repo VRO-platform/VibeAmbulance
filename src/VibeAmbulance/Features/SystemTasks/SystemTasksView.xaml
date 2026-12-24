@@ -1,0 +1,544 @@
+<UserControl x:Class="VibeAmbulance.Features.SystemTasks.SystemTasksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:core="clr-namespace:VibeAmbulance.Core"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignHeight="750" d:DesignWidth="950">
+    <UserControl.Resources>
+        <!-- Long values are cut off in the table, so the full text is always in the tooltip. -->
+        <Style x:Key="CellText" TargetType="TextBlock" BasedOn="{StaticResource DataGridCellTextStyle}">
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <Style x:Key="CellSecondaryText" TargetType="TextBlock" BasedOn="{StaticResource DataGridCellSecondaryTextStyle}">
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <Style x:Key="CellName" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongText}">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="6,0"/>
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <Style x:Key="CellWrappedText" TargetType="TextBlock" BasedOn="{StaticResource DataGridCellTextStyle}">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="TextTrimming" Value="None"/>
+        </Style>
+        <!-- For «Стоп» and «Вернуть удалённое»: there is nothing to press most of the time. -->
+        <Style x:Key="ButtonVisibleWhenEnabled" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="16,12,16,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="{core:T 'Система, процессы и автозагрузка'}" Style="{StaticResource TitleText}" Margin="0,0,0,4"/>
+                <TextBlock Text="{core:T 'Что сейчас запущено, что запускается само и что Windows делает по расписанию'}"
+                           Style="{StaticResource SecondaryText}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+
+            <!-- Navigation Tabs Segmented Bar -->
+            <Border HorizontalAlignment="Left" Background="{StaticResource CardBrush}"
+                    BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" Padding="4">
+                <WrapPanel>
+                    <RadioButton Style="{StaticResource NavButton}" Content="{core:T 'Процессы'}"
+                                 GroupName="SystemTasksTabs"
+                                 IsChecked="{Binding IsProcessesTab, Mode=OneWay}"
+                                 Command="{Binding SwitchTabCommand}" CommandParameter="Processes"
+                                 Margin="2,0"/>
+                    <RadioButton Style="{StaticResource NavButton}" Content="{core:T 'Службы'}"
+                                 GroupName="SystemTasksTabs"
+                                 IsChecked="{Binding IsServicesTab, Mode=OneWay}"
+                                 Command="{Binding SwitchTabCommand}" CommandParameter="Services"
+                                 Margin="2,0"/>
+                    <RadioButton Style="{StaticResource NavButton}" Content="{core:T 'Автозагрузка'}"
+                                 GroupName="SystemTasksTabs"
+                                 IsChecked="{Binding IsStartupTab, Mode=OneWay}"
+                                 Command="{Binding SwitchTabCommand}" CommandParameter="Startup"
+                                 Margin="2,0"/>
+                    <RadioButton Style="{StaticResource NavButton}" Content="{core:T 'Планировщик'}"
+                                 GroupName="SystemTasksTabs"
+                                 IsChecked="{Binding IsTasksTab, Mode=OneWay}"
+                                 Command="{Binding SwitchTabCommand}" CommandParameter="Tasks"
+                                 Margin="2,0"/>
+                    <RadioButton Style="{StaticResource NavButton}" Content="{core:T 'Угрозы в памяти'}"
+                                 GroupName="SystemTasksTabs"
+                                 IsChecked="{Binding IsThreatsTab, Mode=OneWay}"
+                                 Command="{Binding SwitchTabCommand}" CommandParameter="Threats"
+                                 Margin="2,0"/>
+                </WrapPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Status & Message Card -->
+        <Border Grid.Row="1" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="16,12" Margin="0,0,0,14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding StatusMessage}" Style="{StaticResource BodyStrongText}"
+                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"
+                           AutomationProperties.LiveSetting="Polite"/>
+
+                <Button Grid.Row="0" Grid.Column="1" Content="{core:T 'Обновить'}" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding RefreshCurrentTabCommand}"
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"
+                        Visibility="{Binding IsThreatsTab, Converter={StaticResource InverseBoolToVisConverter}}"
+                        Padding="14,6"/>
+
+                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Height="3" Margin="0,10,0,0" IsIndeterminate="True"
+                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"/>
+            </Grid>
+        </Border>
+
+        <!-- Dynamic Action and Filter Bar -->
+        <WrapPanel Grid.Row="2" Margin="0,0,0,4">
+
+            <!-- Search box -->
+            <TextBox Width="260" Margin="0,0,16,8" Text="{Binding SearchFilter, UpdateSourceTrigger=PropertyChanged}"
+                     Tag="{core:T 'Поиск по названию или пути...'}" AutomationProperties.Name="{core:T 'Поиск по названию или пути'}" VerticalAlignment="Center"/>
+
+            <!-- Tab-specific buttons and checkboxes -->
+            <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsProcessesTab, Converter={StaticResource BoolToVisConverter}}">
+                <CheckBox Content="{core:T 'Только подозрительные'}" IsChecked="{Binding OnlySuspiciousProcesses}"
+                          Style="{StaticResource DefaultCheckBox}" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                <Button Content="{core:T 'Завершить процесс'}" Style="{StaticResource DangerButton}" Command="{Binding KillSelectedProcessCommand}"
+                        IsEnabled="{Binding SelectedProcess, Converter={StaticResource NotNullToBoolConverter}}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+            </WrapPanel>
+
+            <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsServicesTab, Converter={StaticResource BoolToVisConverter}}">
+                <CheckBox Content="{core:T 'Скрыть службы Microsoft'}" IsChecked="{Binding HideMicrosoftServices}"
+                          Style="{StaticResource DefaultCheckBox}" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                <Button Content="{core:T 'Запустить'}" Style="{StaticResource PrimaryButton}" Command="{Binding StartSelectedServiceCommand}"
+                        IsEnabled="{Binding SelectedService, Converter={StaticResource NotNullToBoolConverter}}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+                <Button Content="{core:T 'Остановить'}" Style="{StaticResource DangerButton}" Command="{Binding StopSelectedServiceCommand}"
+                        IsEnabled="{Binding SelectedService, Converter={StaticResource NotNullToBoolConverter}}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+                <Button Content="{core:T 'Стоп'}" Style="{StaticResource ButtonVisibleWhenEnabled}" Command="{Binding StartSelectedServiceCancelCommand}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+                <Button Content="{core:T 'Стоп'}" Style="{StaticResource ButtonVisibleWhenEnabled}" Command="{Binding StopSelectedServiceCancelCommand}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+                <ComboBox ItemsSource="{Binding ServiceStartTypes}" SelectedItem="{Binding SelectedServiceStartType}"
+                          AutomationProperties.Name="{core:T 'Как запускать службу'}" Width="160" Margin="8,0,8,8" VerticalAlignment="Center"/>
+                <Button Content="{core:T 'Изменить запуск'}" Style="{StaticResource SecondaryButton}" Command="{Binding ChangeServiceStartTypeCommand}"
+                        IsEnabled="{Binding SelectedService, Converter={StaticResource NotNullToBoolConverter}}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+            </WrapPanel>
+
+            <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsStartupTab, Converter={StaticResource BoolToVisConverter}}">
+                <Button Content="{Binding SelectedStartupItem.ToggleText, FallbackValue={core:T 'Отключить'}}" Style="{StaticResource PrimaryButton}" Command="{Binding ToggleStartupItemCommand}"
+                        IsEnabled="{Binding SelectedStartupItem, Converter={StaticResource NotNullToBoolConverter}}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+                <Button Content="{core:T 'Удалить'}" Style="{StaticResource DangerButton}" Command="{Binding DeleteStartupItemCommand}"
+                        IsEnabled="{Binding SelectedStartupItem, Converter={StaticResource NotNullToBoolConverter}}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+                <Button Content="{core:T 'Вернуть удалённое'}" Style="{StaticResource ButtonVisibleWhenEnabled}" Command="{Binding RestoreStartupItemCommand}"
+                        IsEnabled="{Binding LastDeletedStartupName, Converter={StaticResource NotNullToBoolConverter}}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+            </WrapPanel>
+
+            <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsTasksTab, Converter={StaticResource BoolToVisConverter}}">
+                <CheckBox Content="{core:T 'Только телеметрия'}" IsChecked="{Binding OnlyTelemetryTasks}"
+                          Style="{StaticResource DefaultCheckBox}" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                <Button Content="{Binding SelectedTask.ToggleText, FallbackValue={core:T 'Отключить'}}" Style="{StaticResource PrimaryButton}" Command="{Binding ToggleTaskCommand}"
+                        IsEnabled="{Binding SelectedTask, Converter={StaticResource NotNullToBoolConverter}}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+            </WrapPanel>
+
+            <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsThreatsTab, Converter={StaticResource BoolToVisConverter}}">
+                <CheckBox Content="{core:T 'Только опасные и подозрительные'}" IsChecked="{Binding OnlyDangerousThreats}"
+                          Style="{StaticResource DefaultCheckBox}" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                <Button Content="{core:T 'Проверить память'}" Style="{StaticResource PrimaryButton}" Command="{Binding ScanMemoryThreatsCommand}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+                <Button Content="{core:T 'Стоп'}" Style="{StaticResource ButtonVisibleWhenEnabled}" Command="{Binding ScanMemoryThreatsCancelCommand}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+                <Button Content="{core:T 'Завершить процесс'}" Style="{StaticResource DangerButton}" Command="{Binding KillSelectedThreatProcessCommand}"
+                        IsEnabled="{Binding SelectedThreat, Converter={StaticResource NotNullToBoolConverter}}"
+                        Margin="0,0,8,8" Padding="14,6"/>
+            </WrapPanel>
+        </WrapPanel>
+
+        <!-- DataGrids Container -->
+        <Grid Grid.Row="3">
+
+            <!-- 1. PROCESSES DATAGRID -->
+            <DataGrid ItemsSource="{Binding FilteredProcesses}" SelectedItem="{Binding SelectedProcess}" IsSynchronizedWithCurrentItem="False"
+                      AutomationProperties.Name="{core:T 'Процессы'}"
+                      Visibility="{Binding IsProcessesTab, Converter={StaticResource BoolToVisConverter}}"
+                      Style="{StaticResource DataGridStyle}"
+                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                      SelectionMode="Single" HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource DividerBrush}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="80" MinWidth="80" ElementStyle="{StaticResource CellSecondaryText}"/>
+                    <DataGridTextColumn Header="{core:T 'Имя процесса'}" Binding="{Binding Name}" Width="170" MinWidth="130" ElementStyle="{StaticResource CellName}"/>
+
+                    <DataGridTextColumn Header="{core:T 'Память'}" Binding="{Binding DisplayRam}" Width="105" MinWidth="105" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="{core:T 'ЦП'}" Binding="{Binding DisplayCpu}" Width="80" MinWidth="80" ElementStyle="{StaticResource CellText}"/>
+
+                    <DataGridTemplateColumn Header="{core:T 'Безопасность'}" Width="160" MinWidth="160">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+                                    <Border Background="{StaticResource DangerSubtleBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding IsDangerous, Converter={StaticResource BoolToVisConverter}}"
+                                            ToolTip="{Binding SecurityTooltip}">
+                                        <TextBlock Text="{core:T 'ОПАСНОСТЬ'}" Foreground="{StaticResource DangerBrush}" FontWeight="Bold" FontSize="11"/>
+                                    </Border>
+                                    <Border Background="{StaticResource WarningSubtleBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding IsSuspiciousLevel, Converter={StaticResource BoolToVisConverter}}"
+                                            ToolTip="{Binding SecurityTooltip}">
+                                        <TextBlock Text="{core:T 'ПОДОЗРИТЕЛЬНЫЙ'}" Foreground="{StaticResource CautionBrush}" FontWeight="SemiBold" FontSize="11"/>
+                                    </Border>
+                                    <Border Background="{StaticResource SubtleFillBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding IsVerifiedVendor, Converter={StaticResource BoolToVisConverter}}"
+                                            ToolTip="{Binding SecurityTooltip}">
+                                        <TextBlock Text="{core:T 'ПРОВЕРЕН'}" Foreground="{StaticResource AccentBrush}" FontSize="11"/>
+                                    </Border>
+                                    <Border Background="{StaticResource SuccessSubtleBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding IsSafeLevel, Converter={StaticResource BoolToVisConverter}}"
+                                            ToolTip="{Binding SecurityTooltip}">
+                                        <TextBlock Text="{core:T 'Безопасно'}" Foreground="{StaticResource SuccessBrush}" FontSize="11"/>
+                                    </Border>
+                                    <Border Background="{StaticResource SubtleFillBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding IsInfoLevel, Converter={StaticResource BoolToVisConverter}}"
+                                            ToolTip="{Binding SecurityTooltip}">
+                                        <TextBlock Text="{core:T 'Не проверен'}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="{core:T 'Описание'}" Binding="{Binding Description}" Width="180" MinWidth="100" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="{core:T 'Файл'}" Binding="{Binding Path}" Width="*" MinWidth="180" ElementStyle="{StaticResource CellSecondaryText}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- 2. SERVICES DATAGRID -->
+            <DataGrid ItemsSource="{Binding FilteredServices}" SelectedItem="{Binding SelectedService}" IsSynchronizedWithCurrentItem="False"
+                      AutomationProperties.Name="{core:T 'Службы'}"
+                      Visibility="{Binding IsServicesTab, Converter={StaticResource BoolToVisConverter}}"
+                      Style="{StaticResource DataGridStyle}"
+                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                      SelectionMode="Single" HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource DividerBrush}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{core:T 'Служба'}" Binding="{Binding Name}" Width="140" MinWidth="90" ElementStyle="{StaticResource CellSecondaryText}"/>
+                    <DataGridTextColumn Header="{core:T 'Название'}" Binding="{Binding DisplayName}" Width="240" MinWidth="150" ElementStyle="{StaticResource CellName}"/>
+
+                    <DataGridTemplateColumn Header="{core:T 'Состояние'}" Width="130" MinWidth="130">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+                                    <Border Background="{StaticResource SuccessSubtleBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisConverter}}">
+                                        <TextBlock Text="{Binding Status}" Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold" FontSize="11"/>
+                                    </Border>
+                                    <Border Background="{StaticResource SubtleFillBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding IsRunning, Converter={StaticResource InverseBoolToVisConverter}}">
+                                        <TextBlock Text="{Binding Status}" Foreground="{StaticResource TextTertiaryBrush}" FontSize="11"/>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTemplateColumn Header="{core:T 'Безопасность'}" Width="150" MinWidth="150">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+                                    <Border Background="{StaticResource DangerSubtleBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding IsServiceDangerous, Converter={StaticResource BoolToVisConverter}}"
+                                            ToolTip="{Binding SecurityTooltip}">
+                                        <TextBlock Text="{core:T 'ОПАСНОСТЬ'}" Foreground="{StaticResource DangerBrush}" FontWeight="Bold" FontSize="11"/>
+                                    </Border>
+                                    <Border Background="{StaticResource WarningSubtleBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding IsServiceSuspicious, Converter={StaticResource BoolToVisConverter}}"
+                                            ToolTip="{Binding SecurityTooltip}">
+                                        <TextBlock Text="{Binding SecurityBadgeText}" Foreground="{StaticResource CautionBrush}" FontWeight="SemiBold" FontSize="11"/>
+                                    </Border>
+                                    <Border Background="{StaticResource SubtleFillBrush}" CornerRadius="4" Padding="6,2"
+                                            Visibility="{Binding HasSecurityIssue, Converter={StaticResource InverseBoolToVisConverter}}"
+                                            ToolTip="{Binding SecurityTooltip}">
+                                        <TextBlock Text="{core:T 'Норма'}" Foreground="{StaticResource TextTertiaryBrush}" FontSize="11"/>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="{core:T 'Запуск'}" Binding="{Binding StartType}" Width="160" MinWidth="130" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="{core:T 'Файл'}" Binding="{Binding BinaryPath}" Width="*" MinWidth="180" ElementStyle="{StaticResource CellSecondaryText}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- 3. STARTUP DATAGRID -->
+            <DataGrid ItemsSource="{Binding FilteredStartupItems}" SelectedItem="{Binding SelectedStartupItem}" IsSynchronizedWithCurrentItem="False"
+                      AutomationProperties.Name="{core:T 'Автозагрузка'}"
+                      Visibility="{Binding IsStartupTab, Converter={StaticResource BoolToVisConverter}}"
+                      Style="{StaticResource DataGridStyle}"
+                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                      SelectionMode="Single" HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource DividerBrush}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{core:T 'Программа'}" Binding="{Binding Name}" Width="180" ElementStyle="{StaticResource CellName}"/>
+
+                    <DataGridTemplateColumn Header="{core:T 'Состояние'}" Width="240" MinWidth="110">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource SubtleFillBrush}"/>
+                                            <Setter Property="TextElement.Foreground" Value="{StaticResource TextTertiaryBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEnabled}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource SuccessSubtleBrush}"/>
+                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource SuccessBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsInvalidOrMissing}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource WarningSubtleBrush}"/>
+                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource CautionBrush}"/>
+                                                    <Setter Property="ToolTip" Value="{core:T 'Файла программы больше нет на диске, запускать нечего. Запись можно удалить.'}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding StatusBadgeText}" FontWeight="SemiBold" FontSize="11"/>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="{core:T 'Где записано'}" Binding="{Binding LocationText}" Width="190" MinWidth="120" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="{core:T 'Команда'}" Binding="{Binding Command}" Width="*" MinWidth="180" ElementStyle="{StaticResource CellSecondaryText}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- 4. TASKS DATAGRID -->
+            <DataGrid ItemsSource="{Binding FilteredTasks}" SelectedItem="{Binding SelectedTask}" IsSynchronizedWithCurrentItem="False"
+                      AutomationProperties.Name="{core:T 'Задачи планировщика'}"
+                      Visibility="{Binding IsTasksTab, Converter={StaticResource BoolToVisConverter}}"
+                      Style="{StaticResource DataGridStyle}"
+                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                      SelectionMode="Single" HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource DividerBrush}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{core:T 'Имя задачи'}" Binding="{Binding ShortName}" Width="280" MinWidth="180">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CellName}">
+                                <Setter Property="ToolTip" Value="{Binding TaskName}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTemplateColumn Header="{core:T 'Категория'}" Width="120" MinWidth="120">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource WarningSubtleBrush}" CornerRadius="4" Padding="6,2"
+                                        Visibility="{Binding IsTelemetryTask, Converter={StaticResource BoolToVisConverter}}"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <TextBlock Text="{core:T 'Телеметрия'}" Foreground="{StaticResource CautionBrush}" FontWeight="SemiBold" FontSize="11"/>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="{core:T 'Состояние'}" Binding="{Binding Status}" Width="125" MinWidth="125" ElementStyle="{StaticResource CellText}"/>
+                    <DataGridTextColumn Header="{core:T 'Следующий запуск'}" Binding="{Binding NextRunTime}" Width="160" MinWidth="150" ElementStyle="{StaticResource CellSecondaryText}"/>
+                    <DataGridTextColumn Header="{core:T 'Действие'}" Binding="{Binding Action}" Width="*" MinWidth="180" ElementStyle="{StaticResource CellSecondaryText}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- 5. EMPTY STATE FOR TASKS -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}"
+                    Padding="36" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsTasksTab}" Value="True"/>
+                                    <Condition Binding="{Binding HasTasks}" Value="False"/>
+                                    <Condition Binding="{Binding IsLoading}" Value="False"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="{StaticResource IconTasks}" FontFamily="{StaticResource IconFont}" FontSize="42"
+                               Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                    <TextBlock Text="{core:T 'Запланированные задачи не найдены'}" Style="{StaticResource SubtitleText}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                    <TextBlock Text="{core:T 'Нажмите кнопку «Обновить» в панели выше, чтобы перезапросить список задач у планировщика Windows.'}"
+                               Style="{StaticResource SecondaryText}" TextAlignment="Center" TextWrapping="Wrap" LineHeight="20"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 6. THREATS DATAGRID -->
+            <DataGrid ItemsSource="{Binding FilteredThreats}" SelectedItem="{Binding SelectedThreat}" IsSynchronizedWithCurrentItem="False"
+                      AutomationProperties.Name="{core:T 'Результаты проверки памяти'}"
+                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                      SelectionMode="Single" HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource DividerBrush}">
+                <DataGrid.Style>
+                    <Style TargetType="DataGrid" BasedOn="{StaticResource DataGridStyle}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsThreatsTab}" Value="True"/>
+                                    <Condition Binding="{Binding HasThreats}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.Style>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="PID" Binding="{Binding TargetPid}" Width="80" MinWidth="80" ElementStyle="{StaticResource CellSecondaryText}"/>
+                    <DataGridTextColumn Header="{core:T 'Имя процесса'}" Binding="{Binding ProcessName}" Width="170" MinWidth="130" ElementStyle="{StaticResource CellName}"/>
+
+                    <DataGridTemplateColumn Header="{core:T 'Уровень'}" Width="160" MinWidth="160">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource SubtleFillBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsDangerous}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource DangerSubtleBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsSuspicious}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource WarningSubtleBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding LevelBadgeText}" FontSize="11">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDangerous}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                                        <Setter Property="FontWeight" Value="Bold"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsSuspicious}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource CautionBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTemplateColumn Header="{core:T 'Что найдено'}" Width="3*" MinWidth="220">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ThreatTypeName}" Style="{StaticResource CellName}" Margin="4,0" ToolTip="{x:Null}"/>
+                                    <TextBlock Text="{Binding Evidence}" Style="{StaticResource CellWrappedText}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{core:T 'Что делать'}" Binding="{Binding RecommendedAction}" Width="2*" MinWidth="180" ElementStyle="{StaticResource CellWrappedText}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- 7. EMPTY STATE FOR THREATS -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}"
+                    Padding="36" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="540">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsThreatsTab}" Value="True"/>
+                                    <Condition Binding="{Binding HasThreats}" Value="False"/>
+                                    <Condition Binding="{Binding IsLoading}" Value="False"/>
+                                    <Condition Binding="{Binding IsScanningMemory}" Value="False"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="{StaticResource IconShield}" FontFamily="{StaticResource IconFont}" FontSize="42"
+                               HorizontalAlignment="Center" Margin="0,0,0,14">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasScannedMemory}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock HorizontalAlignment="Center" Margin="0,0,0,8">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource SubtitleText}">
+                                <Setter Property="Text" Value="{core:T 'Память ещё не проверялась'}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasScannedMemory}" Value="True">
+                                        <Setter Property="Text" Value="{core:T 'Ничего подозрительного не найдено'}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock TextAlignment="Center" TextWrapping="Wrap" LineHeight="20">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryText}">
+                                <Setter Property="Text" Value="{core:T 'Проверка сравнивает запущенные программы с их файлами на диске и ищет в памяти посторонний код. Она только читает и ничего не меняет. Антивирус она не заменяет.'}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasScannedMemory}" Value="True">
+                                        <Setter Property="Text" Value="{Binding MemoryScanSummary}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+        </Grid>
+    </Grid>
+</UserControl>

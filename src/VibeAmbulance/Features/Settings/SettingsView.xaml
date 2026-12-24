@@ -1,0 +1,162 @@
+<UserControl x:Class="VibeAmbulance.Features.Settings.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:core="clr-namespace:VibeAmbulance.Core"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" 
+             d:DesignHeight="700" d:DesignWidth="900">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="16,12,16,16">
+            
+            <!-- Header -->
+            <TextBlock Text="{core:T 'Настройки'}" Style="{StaticResource TitleText}" Margin="0,0,0,4"/>
+            <TextBlock Text="{core:T 'Что программа никогда не удаляет, как бережёт свежие временные файлы и где хранит журналы'}" 
+                       Style="{StaticResource SecondaryText}" Margin="0,0,0,20"/>
+
+            <!-- Settings Saved Banner -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{Binding IsSaveSuccessful, Converter={StaticResource BoolToBrushConverter}}" BorderThickness="1.5"
+                    CornerRadius="{StaticResource CardCornerRadius}" Padding="16,12" Margin="0,0,0,20"
+                    Visibility="{Binding ShowSaveSuccess, Converter={StaticResource BoolToVisConverter}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{StaticResource IconInfo}" FontFamily="{StaticResource IconFont}" FontSize="18" 
+                               Foreground="{Binding IsSaveSuccessful, Converter={StaticResource BoolToBrushConverter}}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Grid.Column="1" Text="{Binding SaveMessage}" Style="{StaticResource BodyStrongText}" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="11" 
+                            Style="{StaticResource TitleBarButton}" Command="{Binding DismissSaveMessageCommand}"
+                            ToolTip="{core:T 'Закрыть'}" AutomationProperties.Name="{core:T 'Закрыть сообщение'}"/>
+                </Grid>
+            </Border>
+
+            <!-- Language: the heading has both languages so that it can be found in the wrong one -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="24" Margin="0,0,0,20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <TextBlock Text="{core:T 'Язык (Language)'}" Style="{StaticResource SubtitleText}" FontSize="16" Margin="0,0,0,4"/>
+                        <TextBlock Text="{core:T 'Новый язык появится после перезапуска программы.'}" Style="{StaticResource SecondaryText}"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="1" Content="{core:T 'Перезапустить сейчас'}" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding RestartCommand}" VerticalAlignment="Center" Padding="16,8" Margin="0,0,12,0"
+                            Visibility="{Binding IsRestartNeeded, Converter={StaticResource BoolToVisConverter}}"/>
+                    <ComboBox Grid.Column="2" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" Width="170"
+                              Style="{StaticResource ComboBoxStyle}" VerticalAlignment="Center" AutomationProperties.Name="{core:T 'Язык (Language)'}"/>
+                </Grid>
+            </Border>
+
+            <!-- Exclusions Card -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="24" Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock Text="{core:T 'Исключения: эти папки программа никогда не чистит'}" Style="{StaticResource SubtitleText}" FontSize="16" Margin="0,0,0,6"/>
+                    <TextBlock Text="{core:T 'Папка защищена вместе со всем содержимым. Можно писать системные переменные, например %LOCALAPPDATA%.'}"
+                               Style="{StaticResource SecondaryText}" Margin="0,0,0,16"/>
+
+                    <!-- Add Exclusion input -->
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBox Grid.Column="0" Text="{Binding NewExclusionInput, UpdateSourceTrigger=PropertyChanged}"
+                                 Tag="{core:T 'Например, D:\\Projects'}" AutomationProperties.Name="{core:T 'Папка для исключения'}"
+                                 Style="{StaticResource TextBoxStyle}" Margin="0,0,10,0">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Return" Command="{Binding AddExclusionCommand}"/>
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <Button Grid.Column="1" Content="{core:T 'Обзор...'}" Style="{StaticResource SecondaryButton}" 
+                                Command="{Binding BrowseFolderCommand}" Margin="0,0,10,0" Padding="14,8"/>
+                        <Button Grid.Column="2" Content="{core:T 'Добавить путь'}" Style="{StaticResource PrimaryButton}" 
+                                Command="{Binding AddExclusionCommand}" Padding="16,8"/>
+                    </Grid>
+
+                    <!-- Exclusions list -->
+                    <Border Background="{StaticResource ControlBrush}" CornerRadius="6" Padding="12" Margin="0,0,0,16">
+                        <ItemsControl ItemsSource="{Binding Exclusions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,4">
+                                        <TextBlock Text="{Binding}" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,100,0"/>
+                                        <Button Content="{core:T 'Убрать'}" Style="{StaticResource SecondaryButton}" ToolTip="{core:T 'Убрать из исключений. Сама папка не удаляется'}" 
+                                                Command="{Binding DataContext.RemoveExclusionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" HorizontalAlignment="Right" Padding="12,4"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="{core:T 'Сохранить настройки'}" Style="{StaticResource PrimaryButton}" 
+                                Command="{Binding SaveSettingsCommand}" Margin="0,0,12,0" Padding="16,8"/>
+                        <Button Content="{core:T 'Сбросить настройки'}" 
+                                Style="{StaticResource SecondaryButton}" Command="{Binding ResetDefaultsCommand}" Padding="16,8"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Temp files rule -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="24" Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock Text="{core:T 'Свежие временные файлы'}" Style="{StaticResource SubtitleText}" FontSize="16" Margin="0,0,0,6"/>
+                    <TextBlock Text="{core:T 'Не удалять из папок Temp файлы моложе этого времени: ими могут пользоваться открытые программы.'}"
+                               Style="{StaticResource SecondaryText}" Margin="0,0,14,10"/>
+
+                    <Grid Width="350" HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Slider Grid.Column="0" Value="{Binding TempMinAge}" Minimum="0" Maximum="240" TickFrequency="15" IsSnapToTickEnabled="True" AutomationProperties.Name="{core:T 'Возраст временных файлов в минутах'}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                        <TextBlock Grid.Column="1" Text="{Binding TempMinAge, StringFormat={core:T 'Минут: {0}'}}" Style="{StaticResource BodyStrongText}" VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Logs and Storage -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="24" Margin="0,0,0,20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{core:T 'Журналы'}" Style="{StaticResource SubtitleText}" FontSize="16" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding LogDirectoryPath, StringFormat={core:T 'Журналы хранятся в папке {0}'}}" Style="{StaticResource SecondaryText}"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="1" Content="{core:T 'Открыть папку'}" Style="{StaticResource SecondaryButton}" 
+                            Command="{Binding OpenLogsFolderCommand}" VerticalAlignment="Center" Padding="16,8"/>
+                </Grid>
+            </Border>
+
+            <!-- About -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="24">
+                <StackPanel>
+                    <TextBlock Text="{Binding AppVersion}" Style="{StaticResource BodyStrongText}" Margin="0,0,0,4"/>
+                    <TextBlock Text="{core:T 'Порядок на компьютере после ИИ-агентов. Программа не собирает и не отправляет ваши данные. В интернет она выходит только для загрузки компонентов Microsoft по вашей команде и для проверки связи на странице «Сеть и порты».'}" Style="{StaticResource CaptionText}"/>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

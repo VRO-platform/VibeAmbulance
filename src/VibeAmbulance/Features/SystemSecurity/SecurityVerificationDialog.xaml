@@ -1,0 +1,180 @@
+<Window x:Class="VibeAmbulance.Features.SystemSecurity.SecurityVerificationDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:core="clr-namespace:VibeAmbulance.Core"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="{core:T 'Проверка файла'}"
+        Height="560" Width="720" MinHeight="450" MinWidth="550"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource AppWindow}">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="38" CornerRadius="0" GlassFrameThickness="0" ResizeBorderThickness="6"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="38"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Custom Title Bar -->
+        <Grid Grid.Row="0" Background="{StaticResource NavBackgroundBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                <TextBlock Text="{StaticResource IconShield}" FontFamily="{StaticResource IconFont}" FontSize="14" 
+                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock Text="{core:T 'Проверка файла'}" Style="{StaticResource BodyStrongText}" FontSize="12"/>
+            </StackPanel>
+
+            <Button Grid.Column="1" Style="{StaticResource TitleBarCloseButton}" Click="OnCloseClick" ToolTip="{core:T 'Закрыть'}" AutomationProperties.Name="{core:T 'Закрыть'}">
+                <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource IconFont}" FontSize="10"/>
+            </Button>
+        </Grid>
+
+        <!-- Scrollable Content -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20,16">
+            <StackPanel>
+                <!-- Target Header Card -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="16" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock x:Name="TargetText" Style="{StaticResource SubtitleText}" FontSize="16" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="FilePathText" Style="{StaticResource CaptionText}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <!-- Verdict Badge -->
+                        <Border x:Name="VerdictBadge" Grid.Column="1" CornerRadius="12" Padding="12,6" VerticalAlignment="Center" Background="{StaticResource SuccessSubtleBrush}">
+                            <TextBlock x:Name="VerdictText" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource SuccessBrush}"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Digital Signature Card -->
+                <Border x:Name="SignatureCard" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="{StaticResource IconShield}" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{core:T 'Цифровая подпись'}" Style="{StaticResource BodyStrongText}"/>
+                        </StackPanel>
+
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{core:T 'Состояние:'}" Style="{StaticResource CaptionText}"/>
+                            <TextBlock x:Name="SignatureStatusText" Grid.Row="0" Grid.Column="1" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{core:T 'Издатель:'}" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="SignatureSubjectText" Grid.Row="1" Grid.Column="1" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{core:T 'Кто выдал:'}" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="SignatureIssuerText" Grid.Row="2" Grid.Column="1" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Technical Details & Hashes -->
+                <Border x:Name="DetailsCard" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="{core:T 'О файле'}" Style="{StaticResource BodyStrongText}" Margin="0,0,0,8"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{core:T 'Размер файла:'}" Style="{StaticResource CaptionText}"/>
+                            <TextBlock x:Name="FileSizeText" Grid.Row="0" Grid.Column="1" Style="{StaticResource BodyText}"/>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{core:T 'Энтропия:'}" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="EntropyText" Grid.Row="1" Grid.Column="1" Style="{StaticResource BodyText}" Margin="0,4,0,0"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="SHA-256:" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="Sha256Text" Grid.Row="2" Grid.Column="1" Style="{StaticResource CaptionText}" FontFamily="Consolas" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="MD5:" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="Md5Text" Grid.Row="3" Grid.Column="1" Style="{StaticResource CaptionText}" FontFamily="Consolas" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Findings Checklist -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="{core:T 'Что найдено'}" Style="{StaticResource BodyStrongText}" Margin="0,0,0,8"/>
+                        <ItemsControl x:Name="FindingsList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,3">
+                                        <TextBlock DockPanel.Dock="Left" Text="•" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0" FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding}" Style="{StaticResource BodyText}" TextWrapping="Wrap"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Actionable Advice Card -->
+                <Border Background="{StaticResource SubtleFillBrush}" BorderBrush="{StaticResource AccentBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="16">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="{StaticResource IconInfo}" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{core:T 'Что делать'}" Style="{StaticResource BodyStrongText}" Foreground="{StaticResource AccentBrush}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="AdviceText" Style="{StaticResource BodyText}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Bottom Action Bar -->
+        <Border Grid.Row="2" Background="{StaticResource NavBackgroundBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="FixResultText" Grid.Column="0" Style="{StaticResource CaptionText}" VerticalAlignment="Center"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="FixButton" Style="{StaticResource DangerButton}" Click="OnFixClick" Margin="0,0,8,0" Padding="16,8"/>
+                    <Button Content="{core:T 'Закрыть'}" IsCancel="True" Style="{StaticResource SecondaryButton}" Click="OnCloseClick" Padding="16,8"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

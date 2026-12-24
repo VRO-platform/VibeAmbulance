@@ -1,0 +1,74 @@
+<Application x:Class="VibeAmbulance.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:VibeAmbulance.Shell"
+             xmlns:dash="clr-namespace:VibeAmbulance.Features.Dashboard"
+             xmlns:clean="clr-namespace:VibeAmbulance.Features.Cleanup"
+             xmlns:audit="clr-namespace:VibeAmbulance.Features.Audit"
+             xmlns:net="clr-namespace:VibeAmbulance.Features.NetworkSecurity"
+             xmlns:comp="clr-namespace:VibeAmbulance.Features.Components"
+             xmlns:reg="clr-namespace:VibeAmbulance.Features.RegistryCleaner"
+             xmlns:systasks="clr-namespace:VibeAmbulance.Features.SystemTasks"
+             xmlns:set="clr-namespace:VibeAmbulance.Features.Settings"
+             xmlns:sec="clr-namespace:VibeAmbulance.Features.SystemSecurity"
+             xmlns:agents="clr-namespace:VibeAmbulance.Features.AiAgents"
+             xmlns:core="clr-namespace:VibeAmbulance.Core"
+             StartupUri="Shell/MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Colors.xaml"/>
+                <ResourceDictionary Source="Themes/Controls.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVisConverter"/>
+            <core:InverseBooleanConverter x:Key="InverseBoolConverter"/>
+            <core:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisConverter"/>
+            <core:AuditStatusToTextConverter x:Key="AuditStatusToTextConverter"/>
+            <core:AuditStatusToForegroundBrushConverter x:Key="AuditStatusToForegroundBrushConverter"/>
+            <core:AuditStatusToBackgroundBrushConverter x:Key="AuditStatusToBackgroundBrushConverter"/>
+            <core:NullToVisibilityConverter x:Key="NullToVisConverter"/>
+            <core:InverseNullToVisibilityConverter x:Key="InverseNullToVisConverter"/>
+            <core:NotNullToBoolConverter x:Key="NotNullToBoolConverter"/>
+            <core:BoolToBrushConverter x:Key="BoolToBrushConverter"/>
+
+            <!-- Global High-Contrast Selection Brushes for DataGrid & List Controls -->
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#334CC2FF"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#2B363D"/>
+            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFF"/>
+
+            <DataTemplate DataType="{x:Type dash:DashboardViewModel}">
+                <dash:DashboardView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type clean:CleanupViewModel}">
+                <clean:CleanupView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type audit:AuditViewModel}">
+                <audit:AuditView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type net:NetworkSecurityViewModel}">
+                <net:NetworkSecurityView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type comp:ComponentsViewModel}">
+                <comp:ComponentsView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type reg:RegistryViewModel}">
+                <reg:RegistryCleanerView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type systasks:SystemTasksViewModel}">
+                <systasks:SystemTasksView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type set:SettingsViewModel}">
+                <set:SettingsView/>
+            </DataTemplate>
+            <!-- Both pages run checks and list findings, so they share one view -->
+            <DataTemplate DataType="{x:Type sec:SystemSecurityViewModel}">
+                <sec:SystemSecurityView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type agents:AiAgentsViewModel}">
+                <sec:SystemSecurityView/>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

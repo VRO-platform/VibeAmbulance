@@ -1,0 +1,33 @@
+<Window x:Class="VibeAmbulance.Core.ConfirmDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:core="clr-namespace:VibeAmbulance.Core"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        SizeToContent="Height" Width="540" MaxHeight="640"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="{StaticResource UiFont}" FontSize="{StaticResource FontSizeBody}"
+        Background="{StaticResource WindowSolidBackgroundBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}">
+    <Border BorderBrush="{StaticResource ControlStrokeStrongBrush}" BorderThickness="1" Padding="24">
+        <DockPanel>
+            <TextBlock x:Name="TitleBlock" DockPanel.Dock="Top" Style="{StaticResource SubtitleText}" Margin="0,0,0,12"/>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <!-- "Cancel" holds the focus: an accidental Enter must not start the action. -->
+                <Button x:Name="CancelButton" Content="{core:T 'Отмена'}" IsCancel="True" Style="{StaticResource SecondaryButton}" Margin="0,0,12,0"/>
+                <Button x:Name="ConfirmButton" Click="OnConfirmClick"/>
+            </StackPanel>
+            <TextBlock x:Name="MessageBlock" DockPanel.Dock="Top" Style="{StaticResource BodyText}"/>
+            <Border x:Name="DetailsPanel" Margin="0,14,0,0" Background="{StaticResource SubtleFillBrush}"
+                    CornerRadius="{StaticResource ControlCornerRadius}">
+                <ListBox x:Name="DetailsList" MaxHeight="260" Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{core:T 'Что будет изменено'}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </DockPanel>
+    </Border>
+</Window>

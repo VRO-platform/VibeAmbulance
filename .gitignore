@@ -1,0 +1,12 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+*.log
+publish/
+.claude/
+
+# Temporary projects of the WPF compiler, left when a build is interrupted; they contain local paths
+*_wpftmp.csproj

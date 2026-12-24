@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write       # create the release
+      id-token: write       # sign the proof of origin
+      attestations: write   # publish the proof of origin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: The tag must match the version in the project
+        run: |
+          $version = dotnet msbuild src/VibeAmbulance -getProperty:Version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME, project version $version" }
+      - run: dotnet test VibeAmbulance.sln -c Release
+      - run: >
+          dotnet publish src/VibeAmbulance -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out
+      - name: Checksum
+        run: |
+          $hash = (Get-FileHash out/VibeAmbulance.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  VibeAmbulance.exe" | Out-File out/VibeAmbulance.exe.sha256 -Encoding ascii
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/VibeAmbulance.exe
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME out/VibeAmbulance.exe out/VibeAmbulance.exe.sha256 --repo $env:GITHUB_REPOSITORY --title "VibeAmbulance $env:GITHUB_REF_NAME" --notes-file docs/release-notes.md

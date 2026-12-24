@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="VibeAmbulance">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6D5BFF"/><stop offset="1" stop-color="#12B5F5"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE8FA"/></linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2036"/><stop offset="1" stop-color="#0D1020"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <!-- siren with light -->
+  <g stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" opacity=".9"><path d="M176 78 154 56M336 78l22-22M256 62V34"/></g>
+  <path d="M204 128v-14a52 40 0 0 1 104 0v14z" fill="#FF5C7A"/>
+  <!-- wheels -->
+  <rect x="112" y="386" width="72" height="62" rx="20" fill="#0D1020"/><rect x="328" y="386" width="72" height="62" rx="20" fill="#0D1020"/>
+  <!-- mirrors -->
+  <rect x="58" y="224" width="40" height="70" rx="18" fill="url(#body)"/><rect x="414" y="224" width="40" height="70" rx="18" fill="url(#body)"/>
+  <!-- van -->
+  <path d="M150 122h212a52 52 0 0 1 51 42l19 98v126a28 28 0 0 1-28 28H108a28 28 0 0 1-28-28V262l19-98a52 52 0 0 1 51-42z" fill="url(#body)"/>
+  <!-- windscreen = face with a command prompt -->
+  <path d="M158 156h196a24 24 0 0 1 24 19l16 79a20 20 0 0 1-20 24H138a20 20 0 0 1-20-24l16-79a24 24 0 0 1 24-19z" fill="url(#visor)"/>
+  <path d="M190 188l40 30-40 30" fill="none" stroke="#5CF2C5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M272 248h58" stroke="#5CF2C5" stroke-width="22" stroke-linecap="round"/>
+  <!-- headlights, cross -->
+  <circle cx="134" cy="338" r="24" fill="#FFD25C"/><circle cx="378" cy="338" r="24" fill="#FFD25C"/>
+  <path d="M240 302h32v26h26v32h-26v26h-32v-26h-26v-32h26z" fill="#5B6BFF"/>
+</svg>

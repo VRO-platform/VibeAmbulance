@@ -1,0 +1,373 @@
+<UserControl x:Class="VibeAmbulance.Features.Components.ComponentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:core="clr-namespace:VibeAmbulance.Core"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" 
+             d:DesignHeight="750" d:DesignWidth="980">
+    <UserControl.Resources>
+        <Style x:Key="SummaryCard" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource CardStrokeBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}"/>
+            <Setter Property="Padding" Value="14,10"/>
+        </Style>
+        <Style x:Key="SummaryTitle" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="SummaryValue" TargetType="TextBlock" BasedOn="{StaticResource SubtitleText}">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Margin" Value="0,4,0,2"/>
+        </Style>
+        <Style x:Key="CellText" TargetType="TextBlock" BasedOn="{StaticResource DataGridCellTextStyle}">
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <!-- Name and purpose in one cell: in two columns both would be cut in a small window -->
+        <DataTemplate x:Key="NameAndDescription">
+            <StackPanel Margin="4,6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding DisplayName}" Style="{StaticResource BodyStrongText}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}"/>
+            </StackPanel>
+        </DataTemplate>
+        <Style x:Key="Pill" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SubtleFillBrush}"/>
+            <Setter Property="TextElement.Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="FeaturePill" TargetType="Border" BasedOn="{StaticResource Pill}">
+            <Setter Property="ToolTip" Value="{Binding State}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentState}" Value="Enabled">
+                    <Setter Property="Background" Value="{StaticResource SuccessSubtleBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource SuccessBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentState}" Value="EnablePending">
+                    <Setter Property="Background" Value="{StaticResource WarningSubtleBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource WarningBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CurrentState}" Value="DisablePending">
+                    <Setter Property="Background" Value="{StaticResource WarningSubtleBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource WarningBrush}"/>
+                </DataTrigger>
+                <!-- An unsafe component matters only while it is on -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsDangerous}" Value="True"/>
+                        <Condition Binding="{Binding CurrentState}" Value="Enabled"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{StaticResource DangerSubtleBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource DangerBrush}"/>
+                    <Setter Property="ToolTip" Value="{core:T 'Включён, но ослабляет защиту компьютера. Лучше отключить.'}"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="InstalledPill" TargetType="Border" BasedOn="{StaticResource Pill}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SuccessSubtleBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{StaticResource SuccessBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="16,12,16,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1. Header and Actions -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,4">
+            <TextBlock Text="{core:T 'Компоненты и приложения Windows'}" Style="{StaticResource TitleText}" Margin="0,0,0,2"/>
+            <TextBlock Text="{core:T 'Дополнительные компоненты, библиотеки для игр и программ, встроенные приложения'}" Style="{StaticResource SecondaryText}" Margin="0,0,0,10"/>
+            <WrapPanel>
+                <Button Content="{core:T 'Проверить'}" Style="{StaticResource PrimaryButton}" 
+                        Command="{Binding LoadAllComponentsCommand}" 
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"
+                        Margin="0,0,10,8" Padding="16,8"/>
+                <Button Content="{core:T 'Стоп'}" Style="{StaticResource SecondaryButton}" 
+                        Command="{Binding StopCommand}" 
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"
+                        Margin="0,0,10,8" Padding="14,8"/>
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,0,8"/>
+            </WrapPanel>
+            <ProgressBar Height="3" IsIndeterminate="{Binding IsProgressUnknown}" Value="{Binding ProgressValue, Mode=OneWay}" Maximum="100" Margin="0,0,0,8"
+                         AutomationProperties.Name="{core:T 'Ход работы'}"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"/>
+        </StackPanel>
+
+        <!-- 2. Alert / Notice Banner -->
+        <Border Grid.Row="1" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource AccentBrush}"
+                BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="16,8" Margin="0,0,0,12"
+                Visibility="{Binding ShowBanner, Converter={StaticResource BoolToVisConverter}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <!-- A bulk operation can report many errors: they scroll instead of pushing the lists out of the window -->
+                <ScrollViewer Grid.Column="0" MaxHeight="96" VerticalScrollBarVisibility="Auto">
+                    <TextBlock Text="{Binding BannerMessage}" Style="{StaticResource BodyStrongText}" TextWrapping="Wrap"
+                               Foreground="{Binding BannerIsSuccess, Converter={StaticResource BoolToBrushConverter}}" VerticalAlignment="Center"/>
+                </ScrollViewer>
+                <Button Grid.Column="1" Content="&#xE711;" FontFamily="{StaticResource IconFont}" Style="{StaticResource IconButton}"
+                        Command="{Binding DismissBannerCommand}" ToolTip="{core:T 'Закрыть уведомление'}" AutomationProperties.Name="{core:T 'Закрыть уведомление'}"/>
+            </Grid>
+        </Border>
+
+        <!-- 3. Summary Cards -->
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource SummaryCard}">
+                <StackPanel>
+                    <TextBlock Text="{core:T 'КОМПОНЕНТЫ WINDOWS'}" Style="{StaticResource SummaryTitle}"/>
+                    <TextBlock Text="{Binding FeaturesSummary}" Style="{StaticResource SummaryValue}"/>
+                    <TextBlock Text="{Binding FeaturesNote}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasDangerousFeatures}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource SummaryCard}">
+                <StackPanel>
+                    <TextBlock Text="{core:T 'БИБЛИОТЕКИ VISUAL C++'}" Style="{StaticResource SummaryTitle}"/>
+                    <TextBlock Text="{Binding VcSummary}" Style="{StaticResource SummaryValue}"/>
+                    <TextBlock Text="{core:T 'Нужны играм и программам'}" Style="{StaticResource CaptionText}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="4" Style="{StaticResource SummaryCard}">
+                <StackPanel>
+                    <TextBlock Text="{core:T 'ВСТРОЕННЫЕ ПРИЛОЖЕНИЯ'}" Style="{StaticResource SummaryTitle}"/>
+                    <TextBlock Text="{Binding AppsSummary}" Style="{StaticResource SummaryValue}"/>
+                    <TextBlock Text="{core:T 'Без них Windows работает'}" Style="{StaticResource CaptionText}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 4. Content Area -->
+        <Border Grid.Row="3" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Navigation Tabs -->
+                <WrapPanel Grid.Row="0" Margin="0,0,0,8">
+                    <RadioButton Content="{core:T 'Компоненты'}" Style="{StaticResource NavButton}" GroupName="ComponentsTabs"
+                                 Click="OnTabFeaturesClick" IsChecked="True" Margin="0,0,4,4" Padding="12,8"/>
+                    <RadioButton Content="Visual C++" Style="{StaticResource NavButton}" GroupName="ComponentsTabs"
+                                 Click="OnTabVcClick" Margin="0,0,4,4" Padding="12,8"/>
+                    <RadioButton Content="{core:T 'DirectX, .NET, магазин'}" Style="{StaticResource NavButton}" GroupName="ComponentsTabs"
+                                 Click="OnTabDownloaderClick" Margin="0,0,4,4" Padding="12,8"/>
+                    <RadioButton Content="{core:T 'Приложения'}" Style="{StaticResource NavButton}" GroupName="ComponentsTabs"
+                                 Click="OnTabBloatwareClick" Margin="0,0,4,4" Padding="12,8"/>
+                </WrapPanel>
+
+                <!-- TAB 0: Features -->
+                <DockPanel Grid.Row="1" x:Name="TabFeaturesView">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <ComboBox ItemsSource="{Binding FeatureCategories}" SelectedItem="{Binding FeaturesFilterCategory}" Width="180"
+                                  Style="{StaticResource ComboBoxStyle}" AutomationProperties.Name="{core:T 'Категория компонентов'}" Margin="0,0,12,0"/>
+                        <TextBox Text="{Binding FeaturesSearchQuery, UpdateSourceTrigger=PropertyChanged}" Width="260"
+                                 Style="{StaticResource TextBoxStyle}" Tag="{core:T 'Поиск компонента'}" AutomationProperties.Name="{core:T 'Поиск компонента'}"/>
+                    </WrapPanel>
+
+                    <DataGrid ItemsSource="{Binding FilteredFeatures}" VirtualizingPanel.ScrollUnit="Pixel"
+                              Style="{StaticResource DataGridStyle}" AutoGenerateColumns="False" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="{core:T 'Компонент'}" Width="*" MinWidth="220" SortMemberPath="DisplayName"
+                                                    CellTemplate="{StaticResource NameAndDescription}"/>
+                            <DataGridTextColumn Header="{core:T 'Категория'}" Binding="{Binding Category}" Width="135"
+                                                ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTemplateColumn Header="{core:T 'Состояние'}" Width="165" SortMemberPath="State">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource FeaturePill}">
+                                            <TextBlock Text="{Binding State}" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Width="105">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource InverseBoolConverter}}">
+                                            <Button Content="{core:T 'Включить'}" Style="{StaticResource PrimaryButton}" Padding="8,3" FontSize="11" HorizontalAlignment="Left"
+                                                    Visibility="{Binding CanEnable, Converter={StaticResource BoolToVisConverter}}"
+                                                    Command="{Binding DataContext.EnableFeatureCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Content="{core:T 'Отключить'}" Style="{StaticResource SecondaryButton}" Padding="8,3" FontSize="11" HorizontalAlignment="Left"
+                                                    Visibility="{Binding CanDisable, Converter={StaticResource BoolToVisConverter}}"
+                                                    Command="{Binding DataContext.DisableFeatureCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+
+                <!-- TAB 1: Visual C++ Runtimes -->
+                <DockPanel Grid.Row="1" x:Name="TabVcView" Visibility="Collapsed">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <Button Content="{core:T 'Установить все недостающие'}" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding InstallAllMissingVcCommand}" 
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"
+                                Padding="14,7" Margin="0,0,12,8"/>
+                        <TextBlock Text="{core:T 'Если игра или программа не находит файл msvcp или vcruntime, поставьте обе версии: x86 и x64.'}"
+                                   Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    </WrapPanel>
+
+                    <DataGrid ItemsSource="{Binding VcRuntimes}"
+                              Style="{StaticResource DataGridStyle}" AutoGenerateColumns="False" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{core:T 'Библиотека'}" Binding="{Binding Name}" Width="*" MinWidth="170"
+                                                ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTextColumn Header="{core:T 'Разрядность'}" Binding="{Binding Architecture}" Width="110"
+                                                ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTextColumn Header="{core:T 'Версия'}" Binding="{Binding Version}" Width="150"
+                                                ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTemplateColumn Header="{core:T 'Состояние'}" Width="140" SortMemberPath="IsInstalled">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource InstalledPill}">
+                                            <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Width="115">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="{core:T 'Установить'}" Style="{StaticResource PrimaryButton}" Padding="8,3" FontSize="11" HorizontalAlignment="Left"
+                                                Visibility="{Binding CanDownload, Converter={StaticResource BoolToVisConverter}}"
+                                                IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource InverseBoolConverter}}"
+                                                Command="{Binding DataContext.InstallVcRuntimeCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+
+                <!-- TAB 2: DirectX, .NET 3.5, Microsoft Store -->
+                <ScrollViewer Grid.Row="1" x:Name="TabDownloaderView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding DownloadableComponents}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SummaryCard}" Margin="0,0,0,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <WrapPanel Margin="0,0,0,4">
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrongText}" Margin="0,0,8,0"/>
+                                                <Border Style="{StaticResource InstalledPill}" Margin="0,0,8,0">
+                                                    <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold"/>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource CaptionText}" VerticalAlignment="Center">
+                                                    <Run Text="{Binding Architecture, Mode=OneTime}"/><Run Text=", "/><Run Text="{Binding SizeEstimate, Mode=OneTime}"/>
+                                                </TextBlock>
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{Binding ActionText}" Style="{StaticResource SecondaryButton}" Padding="14,7" VerticalAlignment="Center"
+                                                Visibility="{Binding CanInstall, Converter={StaticResource BoolToVisConverter}}"
+                                                IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource InverseBoolConverter}}"
+                                                Command="{Binding DataContext.InstallDownloadableComponentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- TAB 3: Built-in apps -->
+                <DockPanel Grid.Row="1" x:Name="TabBloatwareView" Visibility="Collapsed">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBox Text="{Binding BloatwareSearchQuery, UpdateSourceTrigger=PropertyChanged}" Width="260"
+                                 Style="{StaticResource TextBoxStyle}" Tag="{core:T 'Поиск приложения'}" AutomationProperties.Name="{core:T 'Поиск приложения'}" Margin="0,0,12,0"/>
+                        <Button Content="{core:T 'Удалить отмеченные'}" Style="{StaticResource DangerButton}" 
+                                Command="{Binding RemoveSelectedBloatwareCommand}" 
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"
+                                Padding="14,7"/>
+                    </WrapPanel>
+
+                    <Grid>
+                        <DataGrid ItemsSource="{Binding FilteredBloatware}" VirtualizingPanel.ScrollUnit="Pixel"
+                                  Style="{StaticResource DataGridStyle}" AutoGenerateColumns="False" CanUserAddRows="False">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Width="50">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding DisplayName}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource InverseBoolConverter}}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="{core:T 'Приложение'}" Width="*" MinWidth="220" SortMemberPath="DisplayName"
+                                                        CellTemplate="{StaticResource NameAndDescription}"/>
+                                <DataGridTextColumn Header="{core:T 'Категория'}" Binding="{Binding Category}" IsReadOnly="True" Width="165"
+                                                    ElementStyle="{StaticResource CellText}"/>
+                                <DataGridTemplateColumn Width="100">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{core:T 'Удалить'}" Style="{StaticResource DangerButton}" Padding="8,3" FontSize="11" HorizontalAlignment="Left"
+                                                    IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource InverseBoolConverter}}"
+                                                    Command="{Binding DataContext.RemoveBloatwareCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{Binding AppsEmptyText}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryText}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AllBloatware.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

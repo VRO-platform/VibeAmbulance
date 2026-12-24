@@ -1,0 +1,177 @@
+<UserControl x:Class="VibeAmbulance.Features.RegistryCleaner.RegistryCleanerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:core="clr-namespace:VibeAmbulance.Core"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignHeight="750" d:DesignWidth="950">
+    <Grid Margin="16,12,16,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Title, then the actions in their own row, so that they never squeeze each other -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="{core:T 'Очистка реестра'}" Style="{StaticResource TitleText}" Margin="0,0,0,4"/>
+            <TextBlock Text="{core:T 'Находит записи, которые ведут к удалённым файлам и программам. Перед удалением каждая запись сохраняется в файл .reg.'}"
+                       Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+            <WrapPanel>
+                <WrapPanel.Resources>
+                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                        <Setter Property="Margin" Value="0,0,8,6"/>
+                        <Setter Property="Padding" Value="14,7"/>
+                    </Style>
+                </WrapPanel.Resources>
+                <Button Content="{core:T 'Сканировать реестр'}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" Padding="14,7"
+                        Command="{Binding ScanCommand}"
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"/>
+                <Button Content="{core:T 'Удалить выбранные…'}" Style="{StaticResource DangerButton}" Margin="0,0,8,6" Padding="14,7"
+                        Command="{Binding FixSelectedCommand}"
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"/>
+                <Button Content="{core:T 'Стоп'}" Command="{Binding ScanCancelCommand}"
+                        Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisConverter}}"/>
+                <Button Content="{core:T 'Стоп'}" Command="{Binding FixSelectedCancelCommand}"
+                        Visibility="{Binding IsFixing, Converter={StaticResource BoolToVisConverter}}"/>
+                <Button Content="{core:T 'Выбрать показанные'}" Command="{Binding SelectAllCommand}"
+                        IsEnabled="{Binding HasIssues}" ToolTip="{core:T 'Отмечает записи, которые видны с учётом фильтра и поиска'}"/>
+                <Button Content="{core:T 'Снять выбор'}" Command="{Binding DeselectAllCommand}" IsEnabled="{Binding HasIssues}"/>
+            </WrapPanel>
+        </StackPanel>
+
+        <!-- Status, counters and results -->
+        <Border Grid.Row="1" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="16,10" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource BodyStrongText}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock Text="{Binding SelectionText}" Style="{StaticResource SecondaryText}" Margin="0,2,0,0"
+                           Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisConverter}}"/>
+                <TextBlock Text="{Binding FixSummary}" Style="{StaticResource CaptionText}" Foreground="{StaticResource SuccessBrush}"
+                           Margin="0,4,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding FixSummary, Converter={StaticResource NullToVisConverter}}"/>
+                <TextBlock Text="{Binding FixErrors}" Style="{StaticResource CaptionText}" Foreground="{StaticResource DangerBrush}"
+                           Margin="0,4,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding FixErrors, Converter={StaticResource NullToVisConverter}}"/>
+                <ProgressBar Height="4" Margin="0,10,0,0" IsIndeterminate="True"
+                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Filter Toolbar -->
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="240"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <ComboBox Grid.Column="0" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                      Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="{core:T 'Категория записей'}"/>
+
+            <TextBox Grid.Column="1" Text="{Binding SearchFilter, UpdateSourceTrigger=PropertyChanged}"
+                     Tag="{core:T 'Поиск по разделу, пути или значению'}" AutomationProperties.Name="{core:T 'Поиск по найденным записям'}"
+                     VerticalAlignment="Center"/>
+        </Grid>
+
+        <!-- Main Issues DataGrid or Empty State -->
+        <Grid Grid.Row="3">
+            <DataGrid ItemsSource="{Binding FilteredIssues}" AutoGenerateColumns="False" IsReadOnly="True"
+                      AutomationProperties.Name="{core:T 'Найденные записи реестра'}"
+                      RowDetailsVisibilityMode="VisibleWhenSelected"
+                      Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisConverter}}">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Width="44" CanUserResize="False">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{Binding DisplayTarget}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="{core:T 'Категория'}" Binding="{Binding CategoryName}" Width="1.1*" MinWidth="130">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource DataGridCellTextStyle}">
+                                <Setter Property="ToolTip" Value="{Binding CategoryName}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="{core:T 'Что не так'}" Binding="{Binding Details}" Width="2*" MinWidth="160">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource DataGridCellTextStyle}">
+                                <Setter Property="ToolTip" Value="{Binding Details}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="{core:T 'Раздел реестра и значение'}" Binding="{Binding DisplayTarget}" Width="2*" MinWidth="160">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource DataGridCellSecondaryTextStyle}">
+                                <Setter Property="ToolTip" Value="{Binding DisplayTarget}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+
+                <DataGrid.RowDetailsTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="56,0,16,10">
+                            <TextBlock Text="{Binding Details}" Style="{StaticResource BodyText}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding DisplayTarget, StringFormat={core:T 'Раздел: {0}'}}" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock Text="{Binding OriginalValuePreview, StringFormat={core:T 'Записано: {0}'}}" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </DataGrid.RowDetailsTemplate>
+            </DataGrid>
+
+            <!-- Not checked yet / nothing found -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}"
+                    Padding="24,16" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520"
+                    Visibility="{Binding HasIssues, Converter={StaticResource InverseBoolToVisConverter}}">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="{StaticResource IconRegistry}" FontFamily="{StaticResource IconFont}" FontSize="36"
+                               Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                    <TextBlock Text="{Binding EmptyTitle}" Style="{StaticResource SubtitleText}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                    <TextBlock Text="{Binding EmptyText}" Style="{StaticResource SecondaryText}" TextAlignment="Center" TextWrapping="Wrap" LineHeight="20"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Backup & Restore Footer Bar -->
+        <Border Grid.Row="4" Background="{StaticResource NavBackgroundBrush}" BorderBrush="{StaticResource DividerBrush}"
+                BorderThickness="0,1,0,0" Padding="12,12,12,0" Margin="0,12,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{StaticResource IconSave}" FontFamily="{StaticResource IconFont}" FontSize="14" 
+                               Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="{core:T 'Резервные копии:'}" Style="{StaticResource BodyStrongText}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                </StackPanel>
+
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" 
+                          DisplayMemberPath="DisplayName" Margin="0,0,12,0" VerticalAlignment="Center"
+                          AutomationProperties.Name="{core:T 'Резервная копия для восстановления'}"/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Content="{core:T 'Обновить'}" Style="{StaticResource SecondaryButton}" 
+                            Command="{Binding RefreshBackupsCommand}" Margin="0,0,8,0" Padding="12,6"/>
+                    <Button Content="{core:T 'Восстановить…'}" Style="{StaticResource SecondaryButton}" 
+                            Command="{Binding RestoreBackupCommand}"
+                            IsEnabled="{Binding CanRestore}" Padding="14,6"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

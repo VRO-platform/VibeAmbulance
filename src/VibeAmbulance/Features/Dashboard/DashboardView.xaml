@@ -1,0 +1,335 @@
+<UserControl x:Class="VibeAmbulance.Features.Dashboard.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:core="clr-namespace:VibeAmbulance.Core"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" 
+             d:DesignHeight="700" d:DesignWidth="900">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="16,14,16,20">
+            
+            <!-- Welcome Header -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="24,20" Margin="0,0,0,24">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{Binding UserGreeting}" Style="{StaticResource TitleText}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding OsVersionText}" Style="{StaticResource SecondaryText}" Margin="0,0,0,2"/>
+                        <TextBlock Text="{Binding PcNameText, StringFormat={core:T 'Имя компьютера: {0}'}}" Style="{StaticResource CaptionText}"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="1" Command="{Binding GoToSystemSecurityCommand}" VerticalAlignment="Center"
+                            ToolTip="{core:T 'Открыть проверку системы'}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSecurityOk}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSecurityOk}" Value="False">
+                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{StaticResource IconShield}" FontFamily="{StaticResource IconFont}"
+                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding SecurityStatusText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- What the program is for in the first place -->
+            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource AccentBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="24,20" Margin="0,0,0,24">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource AccentSubtleBrush}" CornerRadius="8" Padding="12" Margin="0,0,16,0" VerticalAlignment="Top">
+                        <TextBlock Text="{StaticResource IconAgents}" FontFamily="{StaticResource IconFont}" FontSize="26" Foreground="{StaticResource AccentBrush}"/>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{core:T 'Порядок после ИИ-агентов'}" Style="{StaticResource SubtitleText}" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource SecondaryText}" Margin="0,0,0,6"
+                                   Text="{core:T 'Поработали с Claude Code, Codex, Cursor или другим помощником? Проверьте, не остались ли открытые порты, ослабленная защита, ключи на виду и забытые серверы.'}"/>
+                        <TextBlock Text="{Binding AgentsStatusText}" FontWeight="SemiBold" Margin="0,0,0,12">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAgentsOk}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsAgentsOk}" Value="False">
+                                            <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <WrapPanel>
+                            <Button Content="{core:T 'Проверить после работы'}" Style="{StaticResource PrimaryButton}" Command="{Binding CheckAfterAgentsCommand}"
+                                    Padding="16,6" Margin="0,0,8,0"/>
+                            <Button Content="{core:T 'Убрать мусор агентов'}" Style="{StaticResource SecondaryButton}" Command="{Binding CleanAfterAgentsCommand}" Padding="16,6"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Drives Section -->
+            <TextBlock Text="{core:T 'Накопители и свободное место'}" Style="{StaticResource SubtitleText}" Margin="0,0,0,12"/>
+            
+            <ItemsControl ItemsSource="{Binding Drives}" Margin="0,0,0,28">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="2"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                                BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="20" Margin="0,0,16,16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0" Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{StaticResource IconDrive}" FontFamily="{StaticResource IconFont}"
+                                                   FontSize="22" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name, StringFormat={core:T 'Диск {0}'}}" Style="{StaticResource BodyStrongText}"/>
+                                            <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource SubtleFillBrush}"
+                                            CornerRadius="10" Padding="10,3">
+                                        <TextBlock Text="{Binding FreeText, StringFormat={core:T 'Свободно: {0}'}}" FontWeight="SemiBold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsLowSpace}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                                            <Setter Property="ToolTip" Value="{core:T 'Мало свободного места'}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                </Grid>
+
+                                <ProgressBar Grid.Row="1" Value="{Binding UsedPercent, Mode=OneWay}" Maximum="100" Height="8" Margin="0,0,0,8"
+                                             AutomationProperties.Name="{core:T 'Занято на диске'}">
+                                    <ProgressBar.Style>
+                                        <Style TargetType="ProgressBar" BasedOn="{StaticResource DefaultProgressBar}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsLowSpace}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ProgressBar.Style>
+                                </ProgressBar>
+
+                                <Grid Grid.Row="2">
+                                    <TextBlock Text="{Binding UsedPercent, StringFormat={core:T 'Занято: {0}%'}}" Style="{StaticResource CaptionText}"/>
+                                    <TextBlock Text="{Binding TotalText, StringFormat={core:T 'Всего: {0}'}}" HorizontalAlignment="Right" Style="{StaticResource CaptionText}"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Action Tiles -->
+            <TextBlock Text="{core:T 'Другие инструменты'}" Style="{StaticResource SubtitleText}" Margin="0,0,0,12"/>
+
+            <UniformGrid Columns="2">
+                <!-- 1. Cleanup Card -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="20" Margin="0,0,14,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Background="{StaticResource AccentSubtleBrush}" CornerRadius="8" Padding="10" Margin="0,0,12,0">
+                                <TextBlock Text="{StaticResource IconCleanup}" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource AccentBrush}"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{core:T 'Очистка диска от мусора'}" Style="{StaticResource BodyStrongText}" FontSize="15"/>
+                                <TextBlock Text="{core:T 'Кэши, дубликаты, крупные файлы'}" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Text="{core:T 'Находит временные файлы, одинаковые копии и самые большие файлы. Вы сами выбираете, что удалить.'}"
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,16"/>
+
+                        <Button Grid.Row="2" Content="{core:T 'Перейти к очистке'}" Style="{StaticResource PrimaryButton}" 
+                                Command="{Binding GoToCleanupCommand}" HorizontalAlignment="Left" Padding="16,6"/>
+                    </Grid>
+                </Border>
+
+                <!-- 2. Audit Card -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="20" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Background="{StaticResource SuccessSubtleBrush}" CornerRadius="8" Padding="10" Margin="0,0,12,0">
+                                <TextBlock Text="{StaticResource IconAudit}" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource SuccessBrush}"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{core:T 'Аудит Windows'}" Style="{StaticResource BodyStrongText}" FontSize="15"/>
+                                <TextBlock Text="{core:T 'Настройки, обновления, целостность'}" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Text="{core:T 'Показывает, какие настройки Windows ослабляют защиту, работают ли обновления и целы ли системные файлы.'}"
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,16"/>
+
+                        <Button Grid.Row="2" Content="{core:T 'Открыть аудит'}" Style="{StaticResource SecondaryButton}" 
+                                Command="{Binding GoToAuditCommand}" HorizontalAlignment="Left" Padding="16,6"/>
+                    </Grid>
+                </Border>
+
+                <!-- 3. Registry Card -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="20" Margin="0,0,14,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Background="{StaticResource AccentSubtleBrush}" CornerRadius="8" Padding="10" Margin="0,0,12,0">
+                                <TextBlock Text="{StaticResource IconRegistry}" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource AccentBrush}"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{core:T 'Очистка реестра'}" Style="{StaticResource BodyStrongText}" FontSize="15"/>
+                                <TextBlock Text="{core:T 'Ссылки на удалённые программы'}" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Text="{core:T 'Находит записи, которые ведут к несуществующим файлам. Перед исправлением создаёт резервную копию.'}"
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,16"/>
+
+                        <Button Grid.Row="2" Content="{core:T 'Открыть реестр'}" Style="{StaticResource SecondaryButton}" 
+                                Command="{Binding GoToRegistryCommand}" HorizontalAlignment="Left" Padding="16,6"/>
+                    </Grid>
+                </Border>
+
+                <!-- 4. System & Tasks Card -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="20" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Background="{StaticResource WarningSubtleBrush}" CornerRadius="8" Padding="10" Margin="0,0,12,0">
+                                <TextBlock Text="{StaticResource IconTasks}" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource WarningBrush}"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{core:T 'Задачи и службы'}" Style="{StaticResource BodyStrongText}" FontSize="15"/>
+                                <TextBlock Text="{core:T 'Автозагрузка, службы, процессы'}" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Text="{core:T 'Управляет автозагрузкой, службами и задачами планировщика, проверяет подписи запущенных программ.'}"
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,16"/>
+
+                        <Button Grid.Row="2" Content="{core:T 'Открыть задачи'}" Style="{StaticResource SecondaryButton}" 
+                                Command="{Binding GoToSystemTasksCommand}" HorizontalAlignment="Left" Padding="16,6"/>
+                    </Grid>
+                </Border>
+
+                <!-- 5. Network & Security Card -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="20" Margin="0,0,14,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Background="{StaticResource AccentSubtleBrush}" CornerRadius="8" Padding="10" Margin="0,0,12,0">
+                                <TextBlock Text="{StaticResource IconNetwork}" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource AccentBrush}"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{core:T 'Сеть и порты'}" Style="{StaticResource BodyStrongText}" FontSize="15"/>
+                                <TextBlock Text="{core:T 'Открытые порты, брандмауэр, hosts'}" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Text="{core:T 'Показывает, какие программы принимают подключения, включён ли брандмауэр и нет ли подмены адресов в файле hosts.'}"
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,16"/>
+
+                        <Button Grid.Row="2" Content="{core:T 'Открыть сеть'}" Style="{StaticResource SecondaryButton}" 
+                                Command="{Binding GoToNetworkSecurityCommand}" HorizontalAlignment="Left" Padding="16,6"/>
+                    </Grid>
+                </Border>
+
+                <!-- 6. Components Card -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="20">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Background="{StaticResource SubtleFillBrush}" CornerRadius="8" Padding="10" Margin="0,0,12,0">
+                                <TextBlock Text="{StaticResource IconComponents}" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource AccentBrush}"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{core:T 'Компоненты Windows'}" Style="{StaticResource BodyStrongText}" FontSize="15"/>
+                                <TextBlock Text="{core:T 'Visual C++, .NET, лишние приложения'}" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Text="{core:T 'Включает и отключает компоненты Windows, ставит библиотеки Visual C++ и удаляет предустановленные приложения.'}"
+                                   Style="{StaticResource SecondaryText}" Margin="0,0,0,16"/>
+
+                        <Button Grid.Row="2" Content="{core:T 'Открыть компоненты'}" Style="{StaticResource SecondaryButton}" 
+                                Command="{Binding GoToComponentsCommand}" HorizontalAlignment="Left" Padding="16,6"/>
+                    </Grid>
+                </Border>
+            </UniformGrid>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
